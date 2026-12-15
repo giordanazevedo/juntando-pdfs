@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Junte PDFs e transforme fotos em um arquivo PDF com segurança, direto no seu navegador."
+    />
+    <meta name="theme-color" content="#f7f8fc" />
+    <title>Juntando PDFs — seus documentos em um só lugar</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Juntando PDFs, página inicial">
+          <span class="brand-icon" aria-hidden="true">J</span>
+          <span>juntando<span class="brand-highlight">pdfs</span></span>
+        </a>
+        <span class="privacy-note"><span class="privacy-dot"></span> Seus arquivos ficam no seu dispositivo</span>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div class="eyebrow"><span class="eyebrow-mark">✳</span> DOCUMENTOS SEM COMPLICAÇÃO</div>
+          <h1>Tudo em um só lugar.<br /><span>Do seu jeito.</span></h1>
+          <p>Junte seus PDFs ou transforme suas fotos em um documento. Rápido, fácil e privado.</p>
+        </section>
+
+        <section class="workspace" aria-label="Ferramentas para documentos">
+          <div class="tool-tabs" role="tablist" aria-label="Escolha uma ferramenta">
+            <button class="tool-tab active" id="merge-tab" type="button" role="tab" aria-selected="true" aria-controls="tool-panel" data-mode="merge">
+              <span class="tab-icon" aria-hidden="true">▤</span>
+              <span>Juntar PDFs</span>
+            </button>
+            <button class="tool-tab" id="organize-tab" type="button" role="tab" aria-selected="false" aria-controls="tool-panel" data-mode="organize">
+              <span class="tab-icon" aria-hidden="true">▥</span>
+              <span>Organizar PDF</span>
+            </button>
+            <button class="tool-tab" id="photos-tab" type="button" role="tab" aria-selected="false" aria-controls="tool-panel" data-mode="photos">
+              <span class="tab-icon" aria-hidden="true">▧</span>
+              <span>Fotos para PDF</span>
+            </button>
+          </div>
+
+          <div class="tool-panel" id="tool-panel" role="tabpanel" aria-labelledby="merge-tab">
+            <div class="panel-heading">
+              <div>
+                <h2 id="tool-title">Junte seus PDFs</h2>
+                <p id="tool-description">Adicione dois ou mais arquivos e organize na ordem que preferir.</p>
+              </div>
+              <span class="step-badge"><span id="step-number">01</span> / <span id="step-total">03</span></span>
+            </div>
+
+            <input id="file-input" class="visually-hidden" type="file" multiple accept=".pdf,application/pdf" />
+            <button class="dropzone" id="dropzone" type="button" aria-describedby="drop-hint">
+              <span class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4a1 1 0 001 1h12a1 1 0 001-1v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="drop-title" id="drop-title">Arraste seus PDFs até aqui</span>
+              <span class="drop-subtitle" id="drop-hint">ou <span class="browse-link">escolha os arquivos</span> no seu dispositivo</span>
+              <span class="file-types" id="file-types">PDF</span>
+            </button>
+
+            <div class="file-area" id="file-area" hidden>
+              <div class="file-area-heading">
+                <span id="file-count">0 arquivos</span>
+                <div class="file-area-actions">
+                  <button class="auto-orient-button" id="auto-orient" type="button" hidden>
+                    <span aria-hidden="true">✳</span>
+                    <span id="auto-orient-label">Organizar automaticamente</span>
+                  </button>
+                  <button class="text-button" id="clear-files" type="button">Remover todos</button>
+                </div>
+              </div>
+              <div class="merge-files-section" id="merge-files-section" hidden>
+                <ol class="merge-file-list" id="merge-file-list" aria-label="PDFs adicionados"></ol>
+              </div>
+              <div class="pages-section-heading" id="pages-section-heading" hidden>
+                <span>Páginas individuais (gire, reordene ou remova)</span>
+                <span class="pages-section-hint">Clique em uma página para ampliar</span>
+              </div>
+              <ol class="file-list" id="file-list" aria-label="Arquivos selecionados"></ol>
+              <button class="add-more" id="add-more" type="button"><span aria-hidden="true">＋</span> <span id="add-more-label">Adicionar mais arquivos</span></button>
+            </div>
+
+            <div class="status-message" id="status-message" role="status" aria-live="polite" hidden></div>
+
+            <div class="panel-footer">
+              <p class="security-copy"><span aria-hidden="true">⌑</span> Processamento seguro, feito no seu navegador</p>
+              <button class="primary-button" id="create-pdf" type="button" disabled>
+                <span id="action-label">Juntar PDFs</span>
+                <span class="button-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="how-it-works" aria-label="Como funciona">
+          <div class="how-step">
+            <span class="how-number">01</span>
+            <div><h3>Escolha seus arquivos</h3><p>Selecione os PDFs ou fotos que deseja usar.</p></div>
+          </div>
+          <span class="step-divider" aria-hidden="true"></span>
+          <div class="how-step">
+            <span class="how-number">02</span>
+            <div><h3>Organize como quiser</h3><p>Altere a ordem para deixar tudo do seu jeito.</p></div>
+          </div>
+          <span class="step-divider" aria-hidden="true"></span>
+          <div class="how-step">
+            <span class="how-number">03</span>
+            <div><h3>Baixe seu novo PDF</h3><p>Pronto! O arquivo é salvo direto no dispositivo.</p></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>Feito para facilitar seu dia <span class="footer-spark">✳</span></span>
+        <span>Seus arquivos não saem do seu dispositivo.</span>
+      </footer>
+    </div>
+
+    <div class="preview-modal" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title" hidden>
+      <div class="preview-backdrop" id="preview-backdrop"></div>
+      <div class="preview-dialog">
+        <div class="preview-header">
+          <div>
+            <h3 id="preview-modal-title">Página 1</h3>
+            <p id="preview-modal-subtitle">Orientação original</p>
+          </div>
+          <button class="preview-close" id="preview-close" type="button" aria-label="Fechar pré-visualização">×</button>
+        </div>
+
+        <div class="preview-stage" id="preview-stage">
+          <div class="preview-loading" id="preview-loading">Carregando pré-visualização...</div>
+          <canvas class="preview-canvas" id="preview-canvas"></canvas>
+        </div>
+
+        <div class="preview-toolbar">
+          <div class="preview-nav">
+            <button class="preview-btn" id="preview-prev" type="button" aria-label="Página anterior">← Anterior</button>
+            <button class="preview-btn" id="preview-next" type="button" aria-label="Próxima página">Próxima →</button>
+          </div>
+          <div class="preview-actions">
+            <button class="preview-btn preview-rotate" id="preview-rotate-left" type="button">↶ Girar esquerda</button>
+            <button class="preview-btn preview-rotate" id="preview-rotate-right" type="button">↷ Girar direita</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
