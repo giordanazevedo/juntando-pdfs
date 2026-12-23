@@ -53,6 +53,7 @@
             </div>
 
             <input id="file-input" class="visually-hidden" type="file" multiple accept=".pdf,application/pdf" />
+            <input id="folder-input" class="visually-hidden" type="file" webkitdirectory directory multiple />
             <button class="dropzone" id="dropzone" type="button" aria-describedby="drop-hint">
               <span class="upload-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none">
@@ -63,6 +64,11 @@
               <span class="drop-subtitle" id="drop-hint">ou <span class="browse-link">escolha os arquivos</span> no seu dispositivo</span>
               <span class="file-types" id="file-types">PDF</span>
             </button>
+            <div class="folder-pick-row" id="folder-pick-row">
+              <button class="folder-pick-button" id="pick-folder" type="button">
+                <span aria-hidden="true">📁</span> Ou selecione uma pasta inteira
+              </button>
+            </div>
 
             <div class="file-area" id="file-area" hidden>
               <div class="file-area-heading">
@@ -83,7 +89,10 @@
                 <span class="pages-section-hint">Clique em uma página para ampliar</span>
               </div>
               <ol class="file-list" id="file-list" aria-label="Arquivos selecionados"></ol>
-              <button class="add-more" id="add-more" type="button"><span aria-hidden="true">＋</span> <span id="add-more-label">Adicionar mais arquivos</span></button>
+              <div class="add-more-row">
+                <button class="add-more" id="add-more" type="button"><span aria-hidden="true">＋</span> <span id="add-more-label">Adicionar mais arquivos</span></button>
+                <button class="add-more add-folder" id="add-folder" type="button"><span aria-hidden="true">📁</span> Adicionar pasta</button>
+              </div>
             </div>
 
             <div class="status-message" id="status-message" role="status" aria-live="polite" hidden></div>

@@ -6,7 +6,10 @@ import './style.css';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 const fileInput = document.querySelector('#file-input');
+const folderInput = document.querySelector('#folder-input');
 const dropzone = document.querySelector('#dropzone');
+const folderPickRow = document.querySelector('#folder-pick-row');
+const pickFolderButton = document.querySelector('#pick-folder');
 const workspace = document.querySelector('.workspace');
 const fileArea = document.querySelector('#file-area');
 const mergeFilesSection = document.querySelector('#merge-files-section');
@@ -18,6 +21,7 @@ const autoOrientButton = document.querySelector('#auto-orient');
 const autoOrientLabel = document.querySelector('#auto-orient-label');
 const clearFilesButton = document.querySelector('#clear-files');
 const addMoreButton = document.querySelector('#add-more');
+const addFolderButton = document.querySelector('#add-folder');
 const addMoreLabel = document.querySelector('#add-more-label');
 const createButton = document.querySelector('#create-pdf');
 const actionLabel = document.querySelector('#action-label');
@@ -128,6 +132,29 @@ function setStatus(message, kind = 'info', action = null) {
   }
   statusMessage.className = `status-message ${kind}`;
   statusMessage.hidden = !message;
+}
+
+function yieldToBrowser() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function mapWithConcurrency(items, concurrency, worker) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+
+  async function runWorker() {
+    while (nextIndex < items.length) {
+      const index = nextIndex;
+      nextIndex += 1;
+      results[index] = await worker(items[index], index);
+    }
+  }
+
+  await Promise.all(Array.from(
+    { length: Math.min(concurrency, items.length) },
+    () => runWorker(),
+  ));
+  return results;
 }
 
 function destroyFilePreviewState(file) {
@@ -397,7 +424,6 @@ function closePreviewModal() {
 
 async function loadPdfForPreview(file, sessionId) {
   const buffer = await file.arrayBuffer();
-  const pdf = await PDFDocument.load(buffer);
   const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer.slice(0)) });
   const pdfjsDoc = await loadingTask.promise;
 
@@ -406,7 +432,7 @@ async function loadPdfForPreview(file, sessionId) {
     return null;
   }
 
-  const pageIndices = pdf.getPageIndices();
+  const pageIndices = Array.from({ length: pdfjsDoc.numPages }, (_, index) => index);
   pdfPreviewStates.set(file, {
     pdfjsDoc,
     thumbs: new Map(),
@@ -416,12 +442,20 @@ async function loadPdfForPreview(file, sessionId) {
   return pageIndices;
 }
 
-async function addFiles(selectedFiles) {
+async function addFiles(selectedFiles, { fromFolder = false } = {}) {
+  const orderedFiles = fromFolder
+    ? [...selectedFiles].sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(
+      b.webkitRelativePath || b.name,
+      undefined,
+      { numeric: true, sensitivity: 'base' },
+    ))
+    : selectedFiles;
+
   const accepted = [];
   const rejected = [];
   const photosToConvert = [];
 
-  for (const file of selectedFiles) {
+  for (const file of orderedFiles) {
     if (!isSupported(file)) {
       rejected.push(file);
       if (mode === 'merge' && isSupported(file, 'photos')) photosToConvert.push(file);
@@ -469,18 +503,27 @@ async function addFiles(selectedFiles) {
 
     const failedNames = [];
     try {
-      for (const file of accepted) {
+      const loadedFiles = await mapWithConcurrency(accepted, 2, async (file, index) => {
         if (sessionId !== mediaSessionId) return;
         try {
           const pageIndices = await loadPdfForPreview(file, sessionId);
-          if (!pageIndices || sessionId !== mediaSessionId) return;
-          files.push(file);
-          for (const sourceIndex of pageIndices) {
-            pages.push({ file, sourceIndex, rotation: 0 });
-          }
+          if (!pageIndices || sessionId !== mediaSessionId) return null;
+          setStatus(`Preparando pré-visualizações: ${index + 1} de ${accepted.length} arquivos...`, 'info');
+          await yieldToBrowser();
+          return { file, pageIndices };
         } catch {
           destroyFilePreviewState(file);
           failedNames.push(file.name);
+          return null;
+        }
+      });
+
+      if (sessionId !== mediaSessionId) return;
+      for (const loaded of loadedFiles) {
+        if (!loaded) continue;
+        files.push(loaded.file);
+        for (const sourceIndex of loaded.pageIndices) {
+          pages.push({ file: loaded.file, sourceIndex, rotation: 0 });
         }
       }
 
@@ -504,6 +547,14 @@ async function addFiles(selectedFiles) {
     setStatus('Visualize suas fotos abaixo, gire ou reordene antes de criar o PDF.', 'info');
   } else {
     renderFiles();
+  }
+
+  if (fromFolder) {
+    if (!accepted.length) {
+      const formats = mode === 'merge' ? 'arquivos PDF' : 'imagens JPG, PNG ou WEBP';
+      setStatus(`Nenhum arquivo compatível encontrado nesta pasta. Selecione uma pasta com ${formats}.`, 'error');
+    }
+    return;
   }
 
   if (rejected.length) {
@@ -593,6 +644,8 @@ function renderFiles() {
   fileList.replaceChildren();
   fileArea.hidden = files.length === 0;
   dropzone.hidden = files.length > 0;
+  folderPickRow.hidden = files.length > 0 || mode === 'organize';
+  addFolderButton.hidden = mode === 'organize';
   mergeFilesSection.hidden = !(mode === 'merge' && files.length > 0);
   pagesSectionHeading.hidden = !(mode === 'merge' && pages.length > 0);
   autoOrientButton.hidden = pages.length === 0;
@@ -908,7 +961,8 @@ async function buildPdfFromPages(pageEntries, outputFilename) {
   const outputPdf = await PDFDocument.create();
   const loadedSources = new Map();
 
-  for (const pageEntry of pageEntries) {
+  for (let index = 0; index < pageEntries.length; index += 1) {
+    const pageEntry = pageEntries[index];
     let sourcePdf = loadedSources.get(pageEntry.file);
     if (!sourcePdf) {
       sourcePdf = await PDFDocument.load(await pageEntry.file.arrayBuffer());
@@ -921,8 +975,15 @@ async function buildPdfFromPages(pageEntries, outputFilename) {
       page.setRotation(degrees((currentRotation + pageEntry.rotation + 360) % 360));
     }
     outputPdf.addPage(page);
+
+    if (index > 0 && index % 25 === 0) {
+      setStatus(`Montando o PDF: ${index + 1} de ${pageEntries.length} páginas...`, 'info');
+      await yieldToBrowser();
+    }
   }
 
+  setStatus('Compactando e preparando o download...', 'info');
+  await yieldToBrowser();
   downloadPdf(await outputPdf.save(), outputFilename);
 }
 
@@ -1029,9 +1090,16 @@ async function createPhotoPdf() {
   const pageWidth = 595.28;
   const pageHeight = 841.89;
   const margin = 28;
+  const embeddedImages = new Map();
 
-  for (const pageEntry of pages) {
-    const image = await embedImage(pdf, pageEntry.file, pageEntry.rotation);
+  for (let index = 0; index < pages.length; index += 1) {
+    const pageEntry = pages[index];
+    const cacheKey = `${pageEntry.rotation}:${pageEntry.file.name}:${pageEntry.file.size}:${pageEntry.file.lastModified}`;
+    let image = embeddedImages.get(cacheKey);
+    if (!image) {
+      image = await embedImage(pdf, pageEntry.file, pageEntry.rotation);
+      embeddedImages.set(cacheKey, image);
+    }
     const isLandscape = image.width > image.height;
     const width = isLandscape ? pageHeight : pageWidth;
     const height = isLandscape ? pageWidth : pageHeight;
@@ -1045,8 +1113,15 @@ async function createPhotoPdf() {
       width: drawWidth,
       height: drawHeight,
     });
+
+    if (index > 0 && index % 5 === 0) {
+      setStatus(`Montando o PDF: ${index + 1} de ${pages.length} fotos...`, 'info');
+      await yieldToBrowser();
+    }
   }
 
+  setStatus('Compactando e preparando o download...', 'info');
+  await yieldToBrowser();
   downloadPdf(await pdf.save(), 'fotos-em-pdf.pdf');
 }
 
@@ -1123,6 +1198,11 @@ async function autoOrientPages() {
         pageEntry.rotation = correction;
         changedCount += 1;
       }
+
+      if (i > 0 && i % 10 === 0) {
+        setStatus(`Verificando orientação: ${i + 1} de ${pages.length} páginas...`, 'info');
+        await yieldToBrowser();
+      }
     }
 
     renderFiles();
@@ -1174,10 +1254,16 @@ async function createDocument() {
 
 tabs.forEach((tab) => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
 dropzone.addEventListener('click', () => fileInput.click());
+pickFolderButton.addEventListener('click', () => folderInput.click());
 addMoreButton.addEventListener('click', () => fileInput.click());
+addFolderButton.addEventListener('click', () => folderInput.click());
 fileInput.addEventListener('change', (event) => {
   addFiles(event.target.files);
   fileInput.value = '';
+});
+folderInput.addEventListener('change', (event) => {
+  addFiles(event.target.files, { fromFolder: true });
+  folderInput.value = '';
 });
 clearFilesButton.addEventListener('click', () => {
   resetMediaSession();

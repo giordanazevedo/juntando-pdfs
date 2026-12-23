@@ -94,8 +94,13 @@ h1, h2, h3, p { margin: 0; }
 .file-control:disabled { color: #d6d8df; cursor: default; }
 .file-control.remove-file { font-size: 21px; }
 .file-control.remove-file:hover:not(:disabled) { background: #fff1f0; color: #d96f68; }
-.add-more { display: flex; align-items: center; gap: 7px; margin: 9px 0 0; padding: 5px 0; border: 0; background: none; color: var(--purple); font-size: 13px; font-weight: 600; cursor: pointer; }
+.add-more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 9px 0 0; }
+.add-more { display: flex; align-items: center; gap: 7px; margin: 0; padding: 5px 0; border: 0; background: none; color: var(--purple); font-size: 13px; font-weight: 600; cursor: pointer; }
 .add-more span { font-size: 17px; }
+.add-more.add-folder span { font-size: 14px; }
+.folder-pick-row { display: flex; justify-content: center; margin-top: 10px; }
+.folder-pick-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #e4e6f2; border-radius: 7px; background: #fff; color: #5b6173; font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color .16s ease, background .16s ease, color .16s ease; }
+.folder-pick-button:hover { border-color: #c8bef7; background: #f7f5ff; color: var(--purple); }
 
 .merge-files-section[hidden],
 .pages-section-heading[hidden] {
